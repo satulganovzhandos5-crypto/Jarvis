@@ -11,16 +11,46 @@ function chat() {
 }
 function bubble(cls, text) {
   const el = document.createElement('div');
-  el.className = 'msg ' + cls; el.textContent = text;
+  el.className = 'msg ' + cls;
+  if (cls === 'model') {
+    el.innerHTML = text.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code>$1</code>')
+      .replace(/^#+ (.*)$/gm,'<b>$1</b>').replace(/^[*-] /gm,'• ');
+    const b = document.createElement('button'); b.className = 'copy'; b.textContent = 'Копировать';
+    b.onclick = () => navigator.clipboard.writeText(text).then(() => b.textContent = 'Скопировано');
+    el.append(b);
+  } else el.textContent = text;
   $('log').append(el); el.scrollIntoView({block:'end'});
   return el;
 }
 function render() {
   $('log').textContent = '';
   const m = chat().messages;
-  if (!m.length) bubble('note', 'Добавьте ключ в настройках и напишите первое сообщение.');
+  if (!m.length) today();
   m.forEach(x => bubble(x.role, x.text));
 }
+// Джарвис заговаривает первым: сводка собирается на телефоне, мгновенно
+function today() {
+  const d = Tools.day(), open = data.tasks.filter(t => t.status === 'open');
+  const due = open.filter(t => t.horizon !== 'wait' && t.date <= d);
+  const wait = open.filter(t => t.horizon === 'wait' && t.date <= d);
+  const main = due.slice().sort((a,b) => b.moveCount - a.moveCount || a.date.localeCompare(b.date))[0];
+  bubble('hello', new Date().getHours() < 12 ? 'Доброе утро' : new Date().getHours() < 18 ? 'Добрый день' : 'Добрый вечер');
+  bubble('note', main ? `Дел на сегодня и просроченных: ${due.length}. Начните с этого: ${main.title}` : 'Срочных дел нет.');
+  if (wait.length) bubble('note', 'Пора напомнить: ' + wait.map(t => t.title).join('; '));
+  ['Спланируй мой день','Разбери зависшие дела','Подведи итоги дня','Я жду ответа, напомни мне'].forEach(q => {
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = q;
+    b.onclick = () => { $('input').value = q; $('input').focus(); };
+    $('log').append(b);
+  });
+  $('log').scrollTop = 0;
+}
+let stopper;
+$('newChat').onclick = () => {
+  if (busy || !chat().messages.length || !confirm('Очистить этот чат? Дела и память останутся.')) return;
+  chat().messages = []; Storage.save(data); render();
+};
+$('stop').onclick = () => stopper?.abort();
 function theme() {
   const t = data.settings.theme;
   const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -36,14 +66,18 @@ $('form').onsubmit = async e => {
   const msg = {role:'user', text, at:new Date().toISOString()};
   c.messages.push(msg); render(); $('input').value = '';
   const wait = bubble('note', 'Думаю…');
+  stopper = new AbortController(); $('stop').hidden = false; $('send').hidden = true;
   try {
-    const r = await Api.send({key, model, mode, messages:c.messages.slice(-20)});
+    const r = await Api.send({key, model, mode, messages:c.messages.slice(-20),
+      signal:stopper.signal, context:() => Tools.context(data), tools:Tools.list,
+      onCall:(n, a) => { const out = Tools.run(data, n, a); Storage.save(data); return out; }});
     c.messages.push({role:'model', ...r, model, at:new Date().toISOString()});
     Storage.save(data); render();
   } catch (err) {
     c.messages.splice(c.messages.indexOf(msg), 1);
     wait.textContent = err.message; $('input').value = text;
   }
+  $('stop').hidden = true; $('send').hidden = false;
   busy = false; $('send').disabled = $('mode').disabled = false;
 };
 $('mode').onchange = e => { mode = e.target.value; render(); };

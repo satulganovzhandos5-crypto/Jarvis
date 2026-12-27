@@ -14,13 +14,15 @@
     <option value="research">Исследователь</option><option value="edit">Редактор</option>
     <option value="english">Практика английского</option>
   </select>
-  <button id="openSettings">Настройки</button>
+  <button id="newChat">Новый</button><button id="openPanel">Дела</button><button id="openSettings">Настройки</button>
 </header>
 <main id="log" aria-live="polite"></main>
 <form id="form">
-  <textarea id="input" rows="2" placeholder="Напишите сообщение" aria-label="Сообщение"></textarea>
-  <button id="send">Отправить</button>
+  <textarea id="input" rows="1" placeholder="Спросите Джарвиса" aria-label="Сообщение"></textarea>
+  <div class="bar"><button id="mic" type="button">Диктовать</button><button id="speak" type="button">Озвучить</button>
+  <button id="stop" type="button" hidden>Стоп</button><button id="send">Отправить</button></div>
 </form>
+<dialog id="panel"><h2>Дела и память</h2><div id="list"></div><button id="closePanel">Готово</button></dialog>
 <dialog id="settings">
   <h2>Настройки</h2>
   <label>Ключ Gemini API <input id="key" type="password" autocomplete="off"></label>
@@ -34,5 +36,5 @@
   <label>Восстановить из бэкапа <input id="import" type="file" accept=".json"></label>
   <button id="close">Готово</button>
 </dialog>
-<script src="storage.js"></script><script src="api.js"></script><script src="app.js"></script>
+<script src="storage.js"></script><script src="api.js"></script><script src="tools.js"></script><script src="app.js"></script><script src="panel.js"></script>
 </body></html>

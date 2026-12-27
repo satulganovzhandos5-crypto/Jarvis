@@ -1,5 +1,5 @@
-const CACHE = 'jarvis-v1';
-const FILES = ['./','index.html','styles.css','storage.js','api.js','app.js','manifest.json','icon-192.png','icon-512.png'];
+const CACHE = 'jarvis-v3';
+const FILES = ['./','index.html','styles.css','storage.js','api.js','app.js','tools.js','panel.js','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   self.skipWaiting();
